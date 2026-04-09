@@ -151,7 +151,7 @@ def sendToken(token, cookiedict, track, headertoken="", postdata=None):
     if not postdata:
         postdata = config['argvals']['postData']
     url = config['argvals']['targetUrl']
-    headers = {'User-agent': config['customising']['useragent']+" "+track}
+    headers = {'User-agent': config['customising']['useragent']}
     if headertoken:
         for eachHeader in headertoken:
             headerName, headerVal = eachHeader.split(":",1)
