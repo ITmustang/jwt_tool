@@ -8,6 +8,11 @@
 # Twitter: @ticarpi
 
 jwttoolvers = "2.3.0"
+# Banner-only strings. Keep jwttoolvers in sync with [services] jwt_tool_version
+# in jwtconf.ini - changing IT wipes the config and re-runs createConfig().
+# These two are display-only and touch nothing else.
+bannerVers = "2.3.1"
+forkTag = "modded by @ITmustang"
 import ssl
 import sys
 import os
@@ -144,8 +149,22 @@ def createConfig():
         'resCode': '',
         'resSize': '',
         'resContent': ''}
+    # Python 3.14 added ConfigParser._validate_key_contents(), which refuses to
+    # write any key containing the delimiter ('=' or ':') and raises
+    # InvalidWriteError. jwt_tool stores its explanatory comments as keys
+    # beginning with '#', and those contain URLs and "set this to:" - so the
+    # whole write aborts and leaves a truncated jwtconf.ini behind, which then
+    # fails on the next run with KeyError: 'argvals'. Neutralise delimiters in
+    # comment keys before writing; real option names never contain them.
+    writeConfig = configparser.ConfigParser(allow_no_value=True)
+    writeConfig.optionxform = str
+    for sectionName in config.sections():
+        writeConfig[sectionName] = {
+            optionKey.replace(":", " -").replace("=", " -"): optionValue
+            for optionKey, optionValue in config.items(sectionName, raw=True)
+        }
     with open(configFileName, 'w') as configfile:
-        config.write(configfile)
+        writeConfig.write(configfile)
     cprintc("Configuration file built - review contents of \"jwtconf.ini\" to customise your options.", "cyan")
     cprintc("Make sure to set the \"httplistener\" value to a URL you can monitor to enable out-of-band checks.", "cyan")
     exit(1)
@@ -2078,7 +2097,8 @@ def printLogo():
     print("\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |  \x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m  / \\\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |   \x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |       \x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |  \x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |  \x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |")
     print("\\\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m  |\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m  /   \\\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |   \x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |       \x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |\\\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m  |\\\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m  |\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m |")
     print(" \\______/ \\__/     \\__|   \\__|\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\x1b[48;5;24m \x1b[0m\\__| \\______/  \\______/ \\__|")
-    print(" \x1b[36mVersion "+jwttoolvers+"          \x1b[0m      \\______|             \x1b[36m@ticarpi\x1b[0m      ")
+    print(" \x1b[36mVersion "+bannerVers+"          \x1b[0m      \\______|             \x1b[36m@ticarpi\x1b[0m      ")
+    print(" "*51 + "\x1b[36m"+forkTag+"\x1b[0m")
     print()
 
 if __name__ == '__main__':
